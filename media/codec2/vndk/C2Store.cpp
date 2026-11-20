@@ -922,11 +922,14 @@ C2PlatformComponentStore::C2PlatformComponentStore()
     emplace("libcodec2_soft_aacdec.so");
     emplace("libcodec2_soft_aacenc.so");
     emplace("libcodec2_soft_amrnbdec.so");
-    emplace("libcodec2_soft_amrnbenc.so");
+    // andr36oid: not loaded (idle RAM in media.swcodec)
+    //emplace("libcodec2_soft_amrnbenc.so");
     emplace("libcodec2_soft_amrwbdec.so");
-    emplace("libcodec2_soft_amrwbenc.so");
+    // andr36oid: not loaded (idle RAM in media.swcodec)
+    //emplace("libcodec2_soft_amrwbenc.so");
     //emplace("libcodec2_soft_av1dec_aom.so"); // deprecated for the gav1 implementation
-    emplace("libcodec2_soft_av1dec_gav1.so");
+    // andr36oid: not loaded (idle RAM in media.swcodec)
+    //emplace("libcodec2_soft_av1dec_gav1.so");
     emplace("libcodec2_soft_avcdec.so");
     emplace("libcodec2_soft_avcenc.so");
     emplace("libcodec2_soft_flacdec.so");
@@ -935,13 +938,16 @@ C2PlatformComponentStore::C2PlatformComponentStore()
     emplace("libcodec2_soft_g711mlawdec.so");
     emplace("libcodec2_soft_gsmdec.so");
     emplace("libcodec2_soft_h263dec.so");
-    emplace("libcodec2_soft_h263enc.so");
+    // andr36oid: not loaded (idle RAM in media.swcodec)
+    //emplace("libcodec2_soft_h263enc.so");
     emplace("libcodec2_soft_hevcdec.so");
-    emplace("libcodec2_soft_hevcenc.so");
+    // andr36oid: not loaded (idle RAM in media.swcodec)
+    //emplace("libcodec2_soft_hevcenc.so");
     emplace("libcodec2_soft_mp3dec.so");
     emplace("libcodec2_soft_mpeg2dec.so");
     emplace("libcodec2_soft_mpeg4dec.so");
-    emplace("libcodec2_soft_mpeg4enc.so");
+    // andr36oid: not loaded (idle RAM in media.swcodec)
+    //emplace("libcodec2_soft_mpeg4enc.so");
     emplace("libcodec2_soft_opusdec.so");
     emplace("libcodec2_soft_opusenc.so");
     emplace("libcodec2_soft_rawdec.so");
@@ -949,7 +955,8 @@ C2PlatformComponentStore::C2PlatformComponentStore()
     emplace("libcodec2_soft_vp8dec.so");
     emplace("libcodec2_soft_vp8enc.so");
     emplace("libcodec2_soft_vp9dec.so");
-    emplace("libcodec2_soft_vp9enc.so");
+    // andr36oid: not loaded (idle RAM in media.swcodec)
+    //emplace("libcodec2_soft_vp9enc.so");
 }
 
 c2_status_t C2PlatformComponentStore::copyBuffer(
