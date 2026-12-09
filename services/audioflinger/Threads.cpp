@@ -2802,7 +2802,11 @@ void AudioFlinger::PlaybackThread::readOutputParameters_l()
 
     // Calculate size of normal sink buffer relative to the HAL output buffer size
     double multiplier = 1.0;
-    if (mType == MIXER && (kUseFastMixer == FastMixer_Static ||
+    // andr36oid: what is only captured (Remote Control, casting) keeps the HAL's short buffer and
+    // needs no FastMixer, nothing audible runs dry there
+    const bool captured = mOutput != nullptr && mOutput->audioHwDev != nullptr
+            && strcmp(mOutput->audioHwDev->moduleName(), AUDIO_HARDWARE_MODULE_ID_REMOTE_SUBMIX) == 0;
+    if (!captured && mType == MIXER && (kUseFastMixer == FastMixer_Static ||
             kUseFastMixer == FastMixer_Dynamic)) {
         size_t minNormalFrameCount = (kMinNormalSinkBufferSizeMs * mSampleRate) / 1000;
         size_t maxNormalFrameCount = (kMaxNormalSinkBufferSizeMs * mSampleRate) / 1000;
