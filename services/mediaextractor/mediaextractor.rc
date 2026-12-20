@@ -1,5 +1,8 @@
 service mediaextractor /system/bin/mediaextractor
     class main
+    # andr36oid: started on first use, see mediaserver.rc
+    disabled
+    interface aidl media.extractor
     user mediaex
     group drmrpc mediadrm
     ioprio rt 4

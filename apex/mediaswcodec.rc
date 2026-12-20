@@ -1,5 +1,9 @@
 service media.swcodec /apex/com.android.media.swcodec/bin/mediaswcodec
     class main
+    # andr36oid: started on first use, see mediaserver.rc
+    disabled
+    interface android.hardware.media.c2@1.0::IComponentStore software
+    interface android.hardware.media.c2@1.1::IComponentStore software
     user mediacodec
     group camera drmrpc mediadrm
     override

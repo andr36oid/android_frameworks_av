@@ -3,7 +3,18 @@ on property:init.svc.media=*
 
 service media /system/bin/mediaserver
     class main
+    # andr36oid: started on first use (about 10 MiB less at idle with the other media services,
+    # R36XX 2026-12-20); persist.andr36oid.mem.media_at_boot=true (Kernel Tweaks) starts them all at boot again
+    disabled
+    interface aidl media.player
+    interface aidl media.resource_manager
     user media
     group audio camera inet net_bt net_bt_admin net_bw_acct drmrpc mediadrm
     ioprio rt 4
     task_profiles ProcessCapacityHigh HighPerformance
+
+on property:persist.andr36oid.mem.media_at_boot=true
+    start media
+    start mediaextractor
+    start media.swcodec
+    start vendor.media.omx
