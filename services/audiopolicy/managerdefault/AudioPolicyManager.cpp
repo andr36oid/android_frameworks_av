@@ -2538,6 +2538,12 @@ status_t AudioPolicyManager::setVolumeIndexForAttributes(const audio_attributes_
         return status;
     }
 
+    // The usual active-output filter below skips idle volume changes.
+    if (mAndr36oidMedia && vs == toVolumeSource(AUDIO_STREAM_MUSIC)) {
+        mAndr36oidMusicSet = true;
+        sendMediaLevels();
+    }
+
     DeviceTypeSet curSrcDevices;
     auto curCurvAttrs = curves.getAttributes();
     if (!curCurvAttrs.empty() && curCurvAttrs.front() != defaultAttr) {
@@ -4729,10 +4735,51 @@ void AudioPolicyManager::onNewAudioModulesAvailableInt(DeviceVector *newDevices)
     }
 }
 
+// RK817 gain is in 3/8 dB steps. Round to millidecibels first to
+// avoid a floating-point extra step at exact boundaries.
+static int mediaSteps(IVolumeCurves &curves, audio_devices_t device)
+{
+    const DeviceTypeSet devices{device};
+    const int index = curves.getVolumeIndex(devices);
+    if (index <= 0) return 255;
+    const float db = curves.volIndexToDb(Volume::getDeviceCategory(devices), index);
+    if (!std::isfinite(db) || db <= VOLUME_MIN_DB) return 255;
+    return std::min(255, std::max(0, (int(lroundf(-db * 1000.f)) + 374) / 375));
+}
+
+static bool localPlayback(const DeviceTypeSet &devices)
+{
+    return !devices.empty() && std::all_of(devices.begin(), devices.end(), [](auto device) {
+        return device == AUDIO_DEVICE_OUT_SPEAKER || device == AUDIO_DEVICE_OUT_SPEAKER_SAFE ||
+                device == AUDIO_DEVICE_OUT_WIRED_HEADSET ||
+                device == AUDIO_DEVICE_OUT_WIRED_HEADPHONE;
+    });
+}
+
+void AudioPolicyManager::sendMediaLevels()
+{
+    auto &curves = getVolumeCurves(AUDIO_STREAM_MUSIC);
+    mpClientInterface->setParameters(mPrimaryOutput->mIoHandle,
+            String8::format("andr36oid_media=%d,%d,%d",
+                    mediaSteps(curves, AUDIO_DEVICE_OUT_SPEAKER),
+                    mediaSteps(curves, AUDIO_DEVICE_OUT_WIRED_HEADSET),
+                    mediaSteps(curves, AUDIO_DEVICE_OUT_WIRED_HEADPHONE)), 0);
+}
+
 void AudioPolicyManager::addOutput(audio_io_handle_t output,
                                    const sp<SwAudioOutputDescriptor>& outputDesc)
 {
     mOutputs.add(output, outputDesc);
+    if (outputDesc == mPrimaryOutput) {
+        char device[PROPERTY_VALUE_MAX];
+        property_get("ro.product.system.device", device, "");
+        if (!strcmp(device, "r36s")) {
+            mpClientInterface->setParameters(output, String8("andr36oid_media=init"), 0);
+            mAndr36oidMedia = mpClientInterface->getParameters(output,
+                    String8("andr36oid_media")) == String8("andr36oid_media=1");
+            ALOGI("RK817 hardware media volume %s", mAndr36oidMedia ? "enabled" : "disabled");
+        }
+    }
     applyStreamVolumes(outputDesc, DeviceTypeSet(), 0 /* delayMs */, true /* force */);
     updateMono(output); // update mono status when adding to output list
     selectOutputForMusicEffects();
@@ -6152,6 +6199,11 @@ status_t AudioPolicyManager::checkAndSetVolume(IVolumeCurves &curves,
                     isSingleDeviceType(deviceTypes, audio_is_bluetooth_out_sco_device))) {
         volumeDb = 0.0f;
     }
+    // Retain policy and strategy mutes. Track gain remains in AudioFlinger.
+    if (mAndr36oidMedia && outputDesc == mPrimaryOutput && localPlayback(deviceTypes) &&
+            index > 0 && volumeDb > VOLUME_MIN_DB) {
+        volumeDb = 0.0f;
+    }
     outputDesc->setVolume(
             volumeDb, volumeSource, curves.getStreamTypes(), deviceTypes, delayMs, force);
 
@@ -6176,6 +6228,9 @@ void AudioPolicyManager::applyStreamVolumes(const sp<AudioOutputDescriptor>& out
                                             int delayMs,
                                             bool force)
 {
+    if (mAndr36oidMedia && mAndr36oidMusicSet && outputDesc == mPrimaryOutput) {
+        sendMediaLevels();
+    }
     ALOGVV("applyStreamVolumes() for device %s", dumpDeviceTypes(deviceTypes).c_str());
     for (const auto &volumeGroup : mEngine->getVolumeGroups()) {
         auto &curves = getVolumeCurves(toVolumeSource(volumeGroup));

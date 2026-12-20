@@ -738,6 +738,10 @@ protected:
 
         bool    mLimitRingtoneVolume;        // limit ringtone volume to music volume if headset connected
 
+        bool    mAndr36oidMedia = false;
+        bool    mAndr36oidMusicSet = false;
+        void sendMediaLevels();
+
         float   mLastVoiceVolume;            // last voice volume value sent to audio HAL
         bool    mA2dpSuspended;  // true if A2DP output is suspended
 
